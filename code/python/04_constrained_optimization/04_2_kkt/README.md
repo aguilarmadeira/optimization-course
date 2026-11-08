@@ -2,7 +2,7 @@
 
 Estado: **disponível**.
 
-> **Notação das aulas.** Nos decks 4.2 e 4.3 os multiplicadores das desigualdades g_j ≥ 0 chamam-se **λ_j** e os das igualdades **β_ℓ**, com 𝓛 = f − Σ λ_j g_j − Σ β_ℓ h_ℓ (nas igualdades, β_ℓ = −λ_ℓ do Lagrangiano 𝓛 = f + Σ λ_ℓ h_ℓ de 4.1). No código mantêm-se os nomes `u` (= λ_j das aulas) e `lam` (= β_ℓ das aulas); os valores são os mesmos.
+> **Notação das aulas.** No deck 4.2 os multiplicadores das desigualdades g_j ≥ 0 chamam-se **λ_j** e os das igualdades **β_ℓ**, com 𝓛 = f − Σ λ_j g_j − Σ β_ℓ h_ℓ (nas igualdades, β_ℓ = −λ_ℓ do Lagrangiano 𝓛 = f + Σ λ_ℓ h_ℓ de 4.1). No código mantêm-se os nomes `u` (= λ_j das aulas) e `lam` (= β_ℓ das aulas); os valores são os mesmos. Em 4.3, como nas aulas, as desigualdades escrevem-se g_j ≤ 0 (os λ_j são os mesmos).
 
 - Não há função da UC neste deck: o código é um exemplo, com uma função auxiliar pequena.
 - Auxiliar: `kkt_check.py` — `ok, res = kkt_check(df, g, Jg, u, h=None, Jh=None, lam=None, tol=1e-8)`: verifica as condições KKT num ponto, na convenção da UC (g_j ≥ 0, h_ℓ = 0, 𝓛 = f − uᵀg − λᵀh). `res` tem os resíduos `estac`, `admis`, `compl`, `sinal` e o conjunto ativo `ativas` (índices a começar em 1, como nos slides). Só usa `numpy`; não verifica a LICQ nem classifica o ponto.

@@ -1,8 +1,10 @@
-"""Método da barreira logarítmica (penalização interior).
+"""Método da barreira logarítmica (penalização interior, IPFM).
 
-min f(x)  s.a.  g_j(x) >= 0 (j = 1..J), a partir de x^(0) com todos os g_j > 0:
-minimiza-se P(x, R) = f(x) - R sum_j ln g_j(x) (P = inf se algum g_j <= 0)
-para R decrescente (R <- c R, 0 < c < 1), com arranque a quente.
+min f(x)  s.a.  g_j(x) <= 0 (j = 1..m), a partir de x_1 com todos os g_j < 0:
+minimiza-se phi(x, mu) = f(x) - mu sum_j ln(-g_j(x)) (só definida se todos os
+g_j < 0; phi = inf se algum g_j >= 0) para mu decrescente (mu_{k+1} = alpha mu_k,
+0 < alpha < 1), com arranque a quente: o ciclo k minimiza phi(., mu_k) a partir
+de x_k e dá x_{k+1}.
 
 Otimização — deck 4.3.2 (Método da função de penalização interior).
 Reproduz os exemplos dos slides: ver ex04_3_2_barrier.py
@@ -27,32 +29,32 @@ def _vetor(v):
     return np.atleast_1d(np.asarray(v, float)).ravel()
 
 
-def pbar(f, g, x, R, contador=None):
-    """P(x, R) = f(x) - R sum_j ln g_j(x); inf (sem avaliar f) se algum g_j(x) <= 0.
+def pbar(f, g, x, mu, contador=None):
+    """phi(x, mu) = f(x) - mu sum_j ln(-g_j(x)); inf (sem avaliar f) se algum g_j(x) >= 0.
 
     contador : (opcional) dicionário; cada chamada com x fora de X soma 1 a
     contador["fora"] (essas chamadas avaliam g mas não f).
     """
     gx = _vetor(g(x))
-    if np.any(gx <= 0):                    # nunca avaliar ln de um número <= 0
+    if np.any(gx >= 0):                    # só definida se todas as g_j < 0
         if contador is not None:
             contador["fora"] += 1
         return np.inf
-    return f(x) - R * np.sum(np.log(gx))
+    return f(x) - mu * np.sum(np.log(-gx))
 
 
 @dataclass
 class BarrierResult:
     """Resultado de `barrier_log` (os mesmos campos que `info` no MATLAB)."""
-    x: np.ndarray             # x^(t) do último ciclo (estritamente admissível)
+    x: np.ndarray             # x_{k+1} do último ciclo k (estritamente admissível)
     fx: float                 # f(x)
-    nit: int                  # ciclos exteriores t feitos
-    nfev: int                 # chamadas a P nos ciclos + 1 (f(x) final): majorante de n_f
-    nPev: int                 # chamadas a P nos ciclos (sem a avaliação final)
-    nfora: int                # chamadas a P com x fora de X (avaliam g, não f)
+    nit: int                  # ciclos exteriores k feitos
+    nfev: int                 # chamadas a phi nos ciclos + 1 (f(x) final): majorante de n_f
+    nPev: int                 # chamadas a phi nos ciclos (sem a avaliação final)
+    nfora: int                # chamadas a phi com x fora de X (avaliam g, não f)
     nfev_efetivo: int         # avaliações de f de facto: nPev - nfora + 1
-    R: float                  # R usado no último ciclo
-    u: np.ndarray = field(default_factory=lambda: np.zeros(0))   # u_j = R/g_j(x)
+    mu: float                 # mu_k do último ciclo
+    lam: np.ndarray = field(default_factory=lambda: np.zeros(0))   # lambda_j = -mu/g_j(x) > 0
     ngev: int = 0             # o minimizador interno por omissão só usa valores de f
     nhev: int = 0
     history: np.ndarray = field(default_factory=lambda: np.zeros((0, 0)))
@@ -61,82 +63,86 @@ class BarrierResult:
     message: str = ""
 
 
-def barrier_log(f, g, x0, R0, c, tolcomp, tolx, tmax, interno=None, verbose=False):
+def barrier_log(f, g, x1, mu1, alpha, tol, tolx, kmax, interno=None, verbose=False):
     """Barreira logarítmica com arranque a quente (assinatura do slide).
 
     Parâmetros
     ----------
     f : função objetivo de x (vetor numpy)
-    g : x -> valor ou vetor com as desigualdades g_j(x) >= 0
-    x0 : ponto inicial ESTRITAMENTE admissível (todos os g_j(x0) > 0)
-    R0 : R^(0) > 0;  c : fator de redução, 0 < c < 1
-    tolcomp, tolx : para no ciclo t se J R <= tolcomp (J R = sum_j u_j g_j,
-        complementaridade perturbada) e ||x^(t) - x^(t-1)|| / max(1, ||x^(t-1)||) <= tolx
-    tmax : número máximo de ciclos exteriores
-    interno : minimizador sem restrições do cap. 3, interno(P, x) -> objeto com
-        .x e .nfev (chamadas a P); tem de aceitar P = inf. Por omissão, o
+    g : x -> valor ou vetor com as desigualdades g_j(x) <= 0
+    x1 : ponto inicial x_1 ESTRITAMENTE admissível (todos os g_j(x1) < 0)
+    mu1 : mu_1 > 0;  alpha : fator de redução, mu_{k+1} = alpha mu_k, 0 < alpha < 1
+    tol, tolx : para no ciclo k se m mu_k <= tol (m mu = sum_j lambda_j (-g_j),
+        complementaridade perturbada; m = número de desigualdades) e
+        ||x_{k+1} - x_k|| / max(1, ||x_k||) <= tolx
+    kmax : número máximo de ciclos exteriores
+    interno : minimizador sem restrições do cap. 3, interno(phi, x) -> objeto com
+        .x e .nfev (chamadas a phi); tem de aceitar phi = inf. Por omissão, o
         Nelder–Mead da UC (nelder_mead_comp, tolx = 1e-10, tolf = 1e-12, kmax = 2000)
     verbose : se True, imprime a tabela dos ciclos
 
+    O ciclo k (k = 1, 2, ...) minimiza phi(., mu_k) a partir de x_k e dá x_{k+1}.
+
     Devolve
     -------
-    BarrierResult com x, fx = f(x), nit (ciclos), nfev = chamadas a P + 1
-    (como no slide: majorante de n_f), nPev (chamadas a P), nfora (chamadas a
-    P fora de X, que avaliam g mas não f), nfev_efetivo = nPev - nfora + 1,
-    R (o do último ciclo), u = R/g(x), e history com uma linha por
-    t = 0, 1, ..., nit (t = 0: ponto inicial):
-    [t, R, chamadas a P (ciclo), fora de X (ciclo), chamadas a P (acum.), x_1..x_n, u_1..u_J]
-    (na linha t, R é o valor usado para obter x^(t); na linha 0, R e u ficam nan).
+    BarrierResult com x, fx = f(x), nit (ciclos), nfev = chamadas a phi + 1
+    (como no slide: majorante de n_f), nPev (chamadas a phi), nfora (chamadas a
+    phi fora de X, que avaliam g mas não f), nfev_efetivo = nPev - nfora + 1,
+    mu (o mu_k do último ciclo), lam = -mu/g(x) (estimativas dos lambda_j > 0), e
+    history com a linha 0 = ponto inicial x_1 e a linha k (k = 1, ..., nit) = ciclo k:
+    [k, mu_k, chamadas a phi (ciclo), fora de X (ciclo), chamadas a phi (acum.),
+     x_{k+1}, lambda_1..lambda_m]
+    (na linha 0: [0, nan, 0, 0, 0, x_1, nan...]).
     """
     if interno is None:
-        interno = lambda P, x: nelder_mead_comp(P, x)
-    x = np.array(x0, float).ravel()
+        interno = lambda phi, x: nelder_mead_comp(phi, x)
+    x = np.array(x1, float).ravel()
     n = x.size
-    g0 = _vetor(g(x)); J = g0.size
-    if np.any(g0 <= 0):
-        raise ValueError("barrier_log: x0 tem de ser estritamente admissível (g_j(x0) > 0).")
+    g1 = _vetor(g(x)); m = g1.size
+    if np.any(g1 >= 0):
+        raise ValueError("barrier_log: x1 tem de ser estritamente admissível (g_j(x1) < 0).")
     cont = {"fora": 0}
     nPev = 0
-    hist = [[0, np.nan, 0, 0, 0, *x] + [np.nan] * J]
-    R = float(R0); Rult = R; flag = 1
+    hist = [[0, np.nan, 0, 0, 0, *x] + [np.nan] * m]
+    mu = float(mu1); flag = 1
 
     # --- núcleo (o dos slides, com as contagens) --------------------------
-    for t in range(1, tmax + 1):
-        P = lambda z, R=R: pbar(f, g, z, R, cont)      # inf fora de X
+    for k in range(1, kmax + 1):
+        phi = lambda z, mu=mu: pbar(f, g, z, mu, cont)  # inf fora de X
         fora0 = cont["fora"]
-        r = interno(P, x)                              # a partir de x
+        r = interno(phi, x)                             # a partir de x_k
         xn = np.asarray(r.x, float).ravel()
         nPev += r.nfev
-        u = R / _vetor(g(xn))                          # u_j = R/g_j
-        Rult = R
-        hist.append([t, R, r.nfev, cont["fora"] - fora0, nPev, *xn, *u])
-        if u.size * R <= tolcomp and np.linalg.norm(xn - x) / max(1, np.linalg.norm(x)) <= tolx:
-            x = xn; flag = 0                           # J*R = sum(u.*g)
+        lam = -mu / _vetor(g(xn))                       # lambda_j = -mu/g_j > 0
+        hist.append([k, mu, r.nfev, cont["fora"] - fora0, nPev, *xn, *lam])
+        if m * mu <= tol and np.linalg.norm(xn - x) / max(1, np.linalg.norm(x)) <= tolx:
+            x = xn; flag = 0                            # m*mu = sum(lambda*(-g))
             break
-        x = xn; R = c * R                              # reduzir R
+        x = xn; mu = alpha * mu                         # reduzir mu
     # ----------------------------------------------------------------------
 
-    fx = f(x)                                          # avaliação final
-    nfev = nPev + 1
-    nfora = cont["fora"]
-    u = Rult / _vetor(g(x))
-    cols = (("t", "R", "P(ciclo)", "fora(ciclo)", "P(acum)")
-            + tuple("x%d" % (i + 1) for i in range(n))
-            + tuple("u%d" % (j + 1) for j in range(J)))
     hist = np.array(hist, float)
     nit = len(hist) - 1
+    mu = float(hist[-1, 1]) if nit > 0 else mu          # mu_k do último ciclo
+    fx = f(x)                                           # avaliação final
+    nfev = nPev + 1
+    nfora = cont["fora"]
+    lam = -mu / _vetor(g(x))
+    cols = (("k", "mu", "phi(ciclo)", "fora(ciclo)", "phi(acum)")
+            + tuple("x%d" % (i + 1) for i in range(n))
+            + tuple("lambda%d" % (j + 1) for j in range(m)))
     if flag == 0:
-        msg = "J*R <= tolcomp e passo relativo <= tolx no ciclo %d (R = %g)" % (nit, Rult)
+        msg = "m*mu <= tol e passo relativo <= tolx no ciclo %d (mu = %g)" % (nit, mu)
     else:
-        msg = "atingiu tmax = %d ciclos (R = %g)" % (tmax, Rult)
+        msg = "atingiu kmax = %d ciclos (mu = %g)" % (kmax, mu)
 
     if verbose:
-        print(("%3s %9s %9s %11s %8s" + " %10s" * (n + J)) % cols)
+        print(("%3s %9s %10s %11s %9s" + " %10s" * (n + m)) % cols)
         for row in hist:
-            Rs = "%9s" % "-" if np.isnan(row[1]) else "%9.1e" % row[1]
+            mus = "%9s" % "-" if np.isnan(row[1]) else "%9.1e" % row[1]
             rest = " ".join("%10s" % "-" if np.isnan(v) else "%10.6f" % v for v in row[5:])
-            print("%3d %s %9d %11d %8d %s" % (row[0], Rs, row[2], row[3], row[4], rest))
+            print("%3d %s %10d %11d %9d %s" % (row[0], mus, row[2], row[3], row[4], rest))
 
     return BarrierResult(x=x, fx=fx, nit=nit, nfev=nfev, nPev=nPev, nfora=nfora,
-                         nfev_efetivo=nPev - nfora + 1, R=Rult, u=u, history=hist,
+                         nfev_efetivo=nPev - nfora + 1, mu=mu, lam=lam, history=hist,
                          cols=cols, flag=flag, message=msg)

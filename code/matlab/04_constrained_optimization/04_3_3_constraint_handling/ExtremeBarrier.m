@@ -1,9 +1,9 @@
 function y = ExtremeBarrier(f, g, x)
 %EXTREMEBARRIER  Barreira extrema: +Inf fora da região admissível, sem avaliar f.
 %
-%   y = ExtremeBarrier(f, g, x)    restrições explícitas g(x) >= 0 (vetor;
-%                                  convenção do cap. 4): y = f(x) se todas
-%                                  as g_j(x) >= 0; senão
+%   y = ExtremeBarrier(f, g, x)    restrições explícitas g(x) <= 0 (vetor;
+%                                  convenção de 4.3): y = f(x) se todas
+%                                  as g_j(x) <= 0; senão
 %                                  y = Inf e f NÃO é avaliada.
 %   y = ExtremeBarrier(F, [], x)   restrição oculta (não há g): y = F(x), ou
 %                                  Inf se a avaliação falha (NaN, Inf ou erro).
@@ -17,7 +17,7 @@ function y = ExtremeBarrier(f, g, x)
 %   J. F. A. Madeira — Licença MIT (ver LICENSE na raiz do repositório).
 
 if ~isempty(g)
-  if any(g(x) < 0), y = Inf; else, y = f(x); end
+  if any(g(x) > 0), y = Inf; else, y = f(x); end
 else
   try
     y = f(x);

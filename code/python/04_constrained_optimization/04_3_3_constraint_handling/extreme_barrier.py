@@ -1,8 +1,8 @@
 """Barreira extrema: +inf fora da região admissível, sem avaliar f.
 
-    extreme_barrier(f, g, x)     restrições explícitas g(x) >= 0 (escalar ou
-                                 vetor; convenção do cap. 4): f(x) se todas
-                                 as g_j(x) >= 0; senão
+    extreme_barrier(f, g, x)     restrições explícitas g(x) <= 0 (escalar ou
+                                 vetor; convenção de 4.3): f(x) se todas
+                                 as g_j(x) <= 0; senão
                                  +inf e f NÃO é avaliada.
     extreme_barrier(F, None, x)  restrição oculta (não há g): F(x), ou +inf
                                  se a avaliação falha (NaN, inf ou exceção).
@@ -19,7 +19,7 @@ import numpy as np
 
 def extreme_barrier(f, g, x):
     if g is not None:
-        return np.inf if np.any(np.asarray(g(x)) < 0) else f(x)
+        return np.inf if np.any(np.asarray(g(x)) > 0) else f(x)
     try:
         y = f(x)
     except Exception:              # o simulador falhou com erro

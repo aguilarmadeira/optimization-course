@@ -15,7 +15,7 @@ function [x, fx, info] = NelderMeadComp(f, x0, tolx, tolf, kmax)
 %   03_multivariate_optimization/03_2_3_nelder_mead/), para reproduzir
 %   EXATAMENTE o Nelder–Mead didático do script da comparação exterior vs.
 %   interior (make_figs_4comp.py), que produziu os números do slide
-%   «Exterior vs. interior» (844, 743 chamadas a P, n_f = 717, 26 fora de X;
+%   «Exterior vs. interior» (844, 743 chamadas a phi, n_f = 717, 26 fora de X;
 %   864 de (1,1)).
 %
 %   O algoritmo é o do deck 3.2.3 — coeficientes (alpha, gamma, rho, sigma)

@@ -12,7 +12,7 @@ Variante de `nelder_mead` (deck 3.2.3, pasta
 03_multivariate_optimization/03_2_3_nelder_mead/), para reproduzir EXATAMENTE
 o Nelder–Mead didático do script da comparação exterior vs. interior
 (`make_figs_4comp.py`), que produziu os números do slide «Exterior vs.
-interior» (844, 743 chamadas a P, n_f = 717, 26 fora de X; 864 de (1,1)).
+interior» (844, 743 chamadas a phi, n_f = 717, 26 fora de X; 864 de (1,1)).
 
 O algoritmo é o do deck 3.2.3 — coeficientes (alpha, gamma, rho, sigma) =
 (1, 2, 1/2, 1/2), simplex inicial x0, x0 + h_i e_i com h_i = 0.05*max(1,|x0_i|),
