@@ -58,6 +58,7 @@ TITULOS = {
     "ex04_3_2_barrier": "4.3.2 Método da função de barreira / penalização interior",
     "ex04_3_3_constraint_handling": "4.3.3 Restrições na prática: penalizar, rejeitar ou comparar",
     "ex05_2_simulated_annealing": "5.2 Simulated annealing",
+    "ex05_2_tsp": "5.2 Simulated annealing com permutações: o caixeiro-viajante",
     "ex05_3_genetic_algorithms": "5.3 Algoritmos genéticos",
     "ex06_3_aggregation": "6.3 Métodos de agregação de objetivos",
     "ex06_4_epsilon_constraint": "6.4 Método do ε-constrangimento",

@@ -76,3 +76,22 @@ O resultado tem os mesmos campos e contagens que a versão MATLAB:
 `history` tem uma linha por avaliação: `[n_f, t, T, aceite, f(x'), f(x_t), f_best, x'_1..x'_n, x_t,1..x_t,n]`.
 
 Testado com Python 3.11 e numpy 2.4.
+
+## Complemento: permutações e o caixeiro-viajante
+
+`ex05_2_tsp.py` aplica o mesmo algoritmo a uma decisão que é uma **ordem**: a volta mais curta por um depósito e 12 clientes (a aplicação «Logística — rotas de entrega» do deck 1.2, com um só veículo). Não tem slide próprio.
+
+- `sa_permutations.py`: `sa_permutations(f, p0, T0, alpha, n, Ts, tipo="inverte", rng=None, nfmax=100000)` → `(pbest, fbest, info)`. Só muda o passo 2: trocar duas posições (`"troca"`) ou inverter um troço (`"inverte"`).
+- `tsp.py`: distâncias, comprimento da volta, vizinho mais próximo, 2-opt e o ótimo exato por programação dinâmica (Held–Karp).
+
+Saída esperada (cerca de 15 s):
+
+| Volta com 12 clientes | Comprimento |
+|---|---|
+| ótimo exato | 341,627 km |
+| vizinho mais próximo | 399,952 km (+17,1 %) |
+| idem, com 2-opt | 362,649 km (+6,2 %) |
+
+- Em 30 corridas, o simulated annealing chega ao ótimo em 93 % com as duas vizinhanças. Inverter um troço precisa de menos avaliações (mediana de 3778, contra 10 220).
+- Com 60 clientes, a mediana de 5 corridas (647,8 km; 642,1 com 2-opt no fim) fica perto da heurística com 2-opt (639,6 km), e a melhor corrida dá 624,7 km.
+- Última linha: `confere com o ótimo exato: sim`.

@@ -77,3 +77,13 @@ O exemplo Python (`code/python/05_global_optimization/05_2_simulated_annealing/`
 `info.history` tem uma linha por avaliação: `[n_f t T aceite f(x') f(x_t) f_best x'(1:n) x_t(1:n)]`. A linha 1 é o ponto inicial.
 
 Testado em GNU Octave 8.4; só usa funções comuns a MATLAB e Octave (`rng` existe no Octave desde a versão 7).
+
+## Complemento: permutações e o caixeiro-viajante
+
+`ex05_2_tsp.m` aplica o mesmo algoritmo a uma decisão que é uma **ordem**: a volta mais curta por um depósito e 12 clientes (a aplicação «Logística — rotas de entrega» do deck 1.2, com um só veículo). Não tem slide próprio.
+
+- `SAPermutations.m`: `[pbest, fbest, info] = SAPermutations(f, p0, T0, alpha, n, Ts, tipo, nfmax)`. Só muda o passo 2: trocar duas posições (`'troca'`) ou inverter um troço (`'inverte'`).
+- `HeldKarp.m`: o ótimo exato por programação dinâmica; `DoisOpt.m`: a pesquisa local 2-opt.
+- O ótimo (341,627 km), o vizinho mais próximo (399,952 km) e o 2-opt (362,649 km) são os do exemplo Python. As taxas de sucesso não são iguais, porque o gerador é outro: no Octave, 97 % com trocas e 90 % com inversões.
+- Última linha: `confere com o ótimo exato: sim`. Demora cerca de 20 s no Octave.
+- O exemplo Python tem ainda um caso com 60 clientes.
